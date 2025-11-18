@@ -20,6 +20,7 @@ from django.urls import path, include
 from django.conf import settings
 from django.conf.urls.static import static
 from django.shortcuts import redirect
+from .site_views import site_info
 
 urlpatterns = [
     path("admin/", admin.site.urls),
@@ -27,6 +28,8 @@ urlpatterns = [
     # de `dashboard` está protegida con @login_required y redirigirá a
     # settings.LOGIN_URL ('/login/') para usuarios no autenticados.
     path("", include("cuentas.urls")),
+    # Página de información estática del proyecto
+    path("info/", site_info, name="site_info"),
     path("registros/", include("registros.urls")),
 ]
 

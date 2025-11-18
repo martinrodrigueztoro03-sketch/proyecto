@@ -11,6 +11,11 @@ https://docs.djangoproject.com/en/5.2/ref/settings/
 """
 import os
 from pathlib import Path
+from dotenv import load_dotenv
+import dj_database_url
+
+# Cargar variables de entorno desde un .env en desarrollo (opcional)
+load_dotenv()
 
 # Build paths inside the project like this: BASE_DIR / 'subdir'.
 BASE_DIR = Path(__file__).resolve().parent.parent
@@ -20,12 +25,16 @@ BASE_DIR = Path(__file__).resolve().parent.parent
 # See https://docs.djangoproject.com/en/5.2/howto/deployment/checklist/
 
 # SECURITY WARNING: keep the secret key used in production secret!
-SECRET_KEY = 'django-insecure-7siveizwq8#a6%q9uxmf^2n8y9%=_m(xjexi07j(ubk+ud=#=d'
+# Read SECRET_KEY from environment for production safety. Fall back to the
+# existing hard-coded key only for local development.
+SECRET_KEY = os.environ.get('DJANGO_SECRET_KEY', 'django-insecure-7siveizwq8#a6%q9uxmf^2n8y9%=_m(xjexi07j(ubk+ud=#=d')
 
 # SECURITY WARNING: don't run with debug turned on in production!
-DEBUG = True
+# Allow enabling/disabling DEBUG via env var (use '0' or 'False' for off).
+DEBUG = os.environ.get('DJANGO_DEBUG', 'True').lower() not in ('0', 'false')
 
-ALLOWED_HOSTS = []
+# Configure ALLOWED_HOSTS from environment (comma-separated) or default to empty list
+ALLOWED_HOSTS = [h.strip() for h in os.environ.get('DJANGO_ALLOWED_HOSTS', '').split(',') if h.strip()]
 
 
 # Application definition
@@ -48,6 +57,9 @@ SITE_ID = 1
 
 MIDDLEWARE = [
     'django.middleware.security.SecurityMiddleware',
+    # WhiteNoise sirve archivos estáticos de manera eficiente sin depender de
+    # configuración adicional de servidor (útil en despliegues sencillos).
+    'whitenoise.middleware.WhiteNoiseMiddleware',
     'django.contrib.sessions.middleware.SessionMiddleware',
     'django.middleware.common.CommonMiddleware',
     'django.middleware.csrf.CsrfViewMiddleware',
@@ -93,12 +105,18 @@ DATABASES = {
         "ENGINE": "django.db.backends.mysql",
         "NAME": "obstetricia",
         "USER": "root",
-        "PASSWORD": "12345678",
+        "PASSWORD": "123456789",
         "HOST": "localhost",
         "PORT": "3306",
         "OPTIONS": {"charset": "utf8mb4"},
     }
 }
+
+# Allow configuring the database via a single `DATABASE_URL` env var (used by
+# many PaaS providers like Render). If present, it will override the default
+# DATABASES setting above.
+if os.environ.get('DATABASE_URL'):
+    DATABASES['default'] = dj_database_url.parse(os.environ.get('DATABASE_URL'), conn_max_age=600)
 
 
 # Password validation
@@ -138,6 +156,10 @@ USE_TZ = True
 STATIC_URL = '/static/'
 STATICFILES_DIRS = [os.path.join(BASE_DIR, 'static')]
 STATIC_ROOT = os.path.join(BASE_DIR, 'staticfiles')
+
+# Usar WhiteNoise storage para servir archivos estáticos comprimidos y con
+# cache busting en producción.
+STATICFILES_STORAGE = 'whitenoise.storage.CompressedManifestStaticFilesStorage'
 
 MEDIA_URL = '/media/'
 LOGIN_URL = '/login/'

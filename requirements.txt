@@ -1,0 +1,8 @@
+Django>=5.2,<6
+gunicorn
+whitenoise
+pymysql
+pandas
+openpyxl
+python-dotenv
+dj-database-url
